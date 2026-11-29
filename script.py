@@ -10,8 +10,6 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import StaleElementReferenceException
 import undetected_chromedriver as uc
-import json
-import requests
 from bs4 import BeautifulSoup
 from urllib.parse import quote
 
@@ -330,7 +328,7 @@ def run_with_uc():
         options.add_argument('--disable-dev-shm-usage')
         options.add_argument('--headless') # Remove this if you need to debug visually
         
-        driver = uc.Chrome(options=options,version_main=156)
+        driver = uc.Chrome(options=options,version_main=158)
 
         driver.get('https://discord.com/login')
         time.sleep(3)
