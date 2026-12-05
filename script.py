@@ -76,7 +76,7 @@ def getgame(name):
         return f"something went wrong: {e}. Fetcher success?: {resp["success"]}.\n> Hint: If success then game not exist or mispell"
     
 
-def gettrending():
+def getrecent():
     referer = os.getenv("referer")
 
     try:
@@ -281,8 +281,8 @@ def watch_messages(driver):
                             gameName = content[6:]
                             send_message(driver, getgame(gameName))
 
-                        elif (content.lower())[:9] == "/trending":
-                            send_message(driver, gettrending())
+                        elif (content.lower())[:9] == "/recent":
+                            send_message(driver, getrecent())
 
                         elif (content.lower())[:6] == "/image":
                             send_message(driver, f"{os.getenv("api")}{quote(content[7:])}")
