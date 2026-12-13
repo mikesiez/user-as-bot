@@ -398,18 +398,6 @@ def run_with_uc():
         
         driver = uc.Chrome(options=options,version_main=158)
 
-        # disable chrome microphone filtering
-        driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {"source": """
-            const orig = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-            navigator.mediaDevices.getUserMedia = (c) => {
-                if (c && c.audio) {
-                    const a = typeof c.audio === "object" ? c.audio : {};
-                    c.audio = {...a, echoCancellation: false, noiseSuppression: false, autoGainControl: false};
-                }
-                return orig(c);
-            };
-        """})
-
         driver.get('https://discord.com/login')
         time.sleep(3)
 
@@ -422,9 +410,34 @@ def run_with_uc():
         })(arguments[0]);
         """
         driver.execute_script(script, USER_TOKEN)
+        patch = """
+        var f = document.createElement('iframe'); document.body.appendChild(f);
+        var ls = f.contentWindow.localStorage;
+        var s = JSON.parse(ls.getItem('MediaEngineStore') || '{}');
+        var d = s.default || {};
+        d.noiseSuppression = false;
+        d.echoCancellation = false;
+        d.automaticGainControl = false;
+        d.modeOptions = Object.assign(d.modeOptions || {}, {autoThreshold: false, threshold: -100});
+        d.noiseCancellation = false;
+        d.ncUseKrispjsSettingVersion = 1;
+        d.ncUseKrispSettingVersion = 0;
+        d.vadUseKrispSettingVersion = 4;
+        d.modeOptions.vadUseKrisp = false;
+        s.default = d;
+        ls.setItem('MediaEngineStore', JSON.stringify(s));
+        """
+        driver.execute_script(patch)
 
         gc = os.getenv("devgc")
         driver.get(f"https://discord.com/channels/@me/{gc}")
+
+        time.sleep(5)
+        dump = """
+        var f = document.createElement('iframe'); document.body.appendChild(f);
+        return f.contentWindow.localStorage.getItem('MediaEngineStore');
+        """
+        print("MEDIA:", driver.execute_script(dump))
         
         # Start watching live updates
         watch_messages(driver)
