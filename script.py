@@ -391,6 +391,7 @@ def run_with_uc():
         #for music player:
         options.add_argument('--use-fake-ui-for-media-stream')
         options.add_argument('--autoplay-policy=no-user-gesture-required')
+        options.add_argument('--mute-audio') # required to not hear others in call
         
         driver = uc.Chrome(options=options,version_main=158)
 
