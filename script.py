@@ -332,9 +332,7 @@ def watch_messages(driver):
 
                         # tmux music player
                         elif (content.lower())[:5] == "/join":
-                            if click_selector(driver, CALL_BUTTON_SELECTOR):
-                                send_message(driver, "joined")
-                            elif click_selector(driver, CALL_JOIN_SELECTOR):
+                            if click_selector(driver, CALL_BUTTON_SELECTOR) or click_selector(driver, CALL_JOIN_SELECTOR):
                                 send_message(driver, "joined")
 
                         elif (content.lower())[:6] == "/leave":
@@ -410,6 +408,8 @@ def run_with_uc():
         })(arguments[0]);
         """
         driver.execute_script(script, USER_TOKEN)
+
+        #disabling discord krisp noise cancellation and any other noise filtering to avoid cutting out.
         patch = """
         var f = document.createElement('iframe'); document.body.appendChild(f);
         var ls = f.contentWindow.localStorage;
@@ -423,7 +423,7 @@ def run_with_uc():
         d.ncUseKrispjsSettingVersion = 1;
         d.ncUseKrispSettingVersion = 0;
         d.vadUseKrispSettingVersion = 4;
-        d.modeOptions.vadUseKrisp = false;
+        d.modeOptions.vadUseKrisp = true;
         s.default = d;
         ls.setItem('MediaEngineStore', JSON.stringify(s));
         """
@@ -432,12 +432,13 @@ def run_with_uc():
         gc = os.getenv("devgc")
         driver.get(f"https://discord.com/channels/@me/{gc}")
 
-        time.sleep(5)
-        dump = """
-        var f = document.createElement('iframe'); document.body.appendChild(f);
-        return f.contentWindow.localStorage.getItem('MediaEngineStore');
-        """
-        print("MEDIA:", driver.execute_script(dump))
+        # to debug patch:
+        # time.sleep(5)
+        # dump = """
+        # var f = document.createElement('iframe'); document.body.appendChild(f);
+        # return f.contentWindow.localStorage.getItem('MediaEngineStore');
+        # """
+        # print("MEDIA:", driver.execute_script(dump))
         
         # Start watching live updates
         watch_messages(driver)
