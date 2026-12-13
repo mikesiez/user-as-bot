@@ -2,6 +2,7 @@ import json
 import os
 import time
 import requests
+import subprocess
 from collections import deque
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
@@ -18,6 +19,13 @@ from pyvirtualdisplay import Display
 
 from dotenv import load_dotenv
 load_dotenv()
+
+os.environ.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+os.environ["PULSE_SOURCE"] = "vmic"   # Chrome's mic = virtual mic
+
+TMUX_SESSION = "music"
+CALL_BUTTON_SELECTOR = 'div[role="button"][aria-label="Start Voice Call"]'
+LEAVE_BUTTON_SELECTOR = 'button[aria-label="Disconnect"]'
 
 ai_memory = [
     {
@@ -200,6 +208,37 @@ def send_message(driver, text):
     except Exception as e:
         print(f"Failed to send message: {e}")
 
+def click_selector(driver, selector):
+    try:
+        button = WebDriverWait(driver, 10).until(
+            EC.element_to_be_clickable((By.CSS_SELECTOR, selector))
+        )
+        button.click()
+        return True
+    except Exception as e:
+        print(f"Failed to click {selector}: {e}")
+        return False
+
+def tmux_keys(*keys):
+    subprocess.run(["tmux", "send-keys", "-t", TMUX_SESSION, *keys], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+def ensure_tmux():
+    if subprocess.run(["tmux", "has-session", "-t", TMUX_SESSION], capture_output=True).returncode != 0:
+        subprocess.run(["tmux", "new-session", "-d", "-s", TMUX_SESSION])
+
+def stop_music():
+    tmux_keys("q")
+    time.sleep(2)
+    tmux_keys("C-u")
+
+def play_music(query):
+    ensure_tmux()
+    stop_music()
+    target = query if query.startswith("http") else f"ytdl://ytsearch:{query}"
+    tmux_keys("-l", f'music mpv --audio-device=pulse/vsink "{target}"')
+    tmux_keys("Enter")
+    return f"playing: {query}"
+
 def watch_messages(driver):
     wait = WebDriverWait(driver, 15)
     container = wait.until(
@@ -290,6 +329,28 @@ def watch_messages(driver):
                         elif "!hello" in content:
                             send_message(driver, f"Hey {username}, what's up?")
 
+                        # tmux music player
+                        elif (content.lower())[:5] == "/join":
+                            if click_selector(driver, CALL_BUTTON_SELECTOR):
+                                send_message(driver, "joined")
+
+                        elif (content.lower())[:6] == "/leave":
+                            stop_music()
+                            if click_selector(driver, LEAVE_BUTTON_SELECTOR):
+                                send_message(driver, "left")
+
+                        elif (content.lower())[:5] == "/play":
+                            send_message(driver, play_music(content[6:]))
+
+                        elif (content.lower())[:5] == "/stop":
+                            stop_music()
+
+                        elif (content.lower())[:6] == "/pause":
+                            tmux_keys("Space")
+
+                        elif (content.lower())[:5] == "/skip":
+                            tmux_keys(">")
+
                 except StaleElementReferenceException:
                     # If Discord DOM updates while iterating, skip gracefully
                     continue
@@ -327,6 +388,9 @@ def run_with_uc():
         options.add_argument('--disable-gpu')
         options.add_argument('--disable-dev-shm-usage')
         options.add_argument('--headless') # Remove this if you need to debug visually
+        #for music player:
+        options.add_argument('--use-fake-ui-for-media-stream')
+        options.add_argument('--autoplay-policy=no-user-gesture-required')
         
         driver = uc.Chrome(options=options,version_main=158)
 
@@ -365,52 +429,3 @@ def run_with_uc():
 if __name__ == "__main__":
     run_with_uc()
 
-
-# def ollamaprompt(msg,username):
-
-#     while (len(message_queue) > 20):
-#         message_queue.pop(0);
-
-#     # model = "qwen3:8b"
-#     model = "clyde" #custom client-side model
-#     # personality = "You are jarvis. System built by tony stark. Robotic, serious, but humourstic when appropriate. You work for tony stark, the stark industries aka iron man. Reply to people as if you are talking to them, not in the third person."
-#     endpoint = "http://localhost:11434/api/chat" #can use /chat if want to make context or more system related hints to the ai
-
-
-#     message_queue.append({
-#         "role": "user",
-#         "content": msg,
-#     })
-#     payload = {
-#         "model": model,
-#         "stream": False,
-#         "think":False,
-#         "messages": message_queue,
-#     }
-    
-
-#     #print(f"prompted from {username} with {msg}")
-#     try:
-#         response = requests.post(
-#             endpoint,
-#             headers={"Content-Type": "application/json"},
-#             json=payload
-#         )
-#         data = response.json()
-        
-#     except Exception as e:
-#         print(f"err: {e}")
-#         return f"err: {e}"
-
-#     #thought_time = data["total_duration"]
-#     answer = data["message"]["content"]
-    
-#     message_queue.append({
-#         "role": "assistant",
-#         "content": answer,
-#     })
-
-#     if len(answer) > 2000:  # max Discord character limit
-#         answer = f"{answer[:2000 - 3]}..."
-
-#     return answer
