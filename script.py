@@ -185,6 +185,7 @@ def send_message(driver, text):
             )
         )
 
+        ActionChains(driver).send_keys(Keys.ESCAPE).perform()
         input_box.click()
         time.sleep(0.2)
 
