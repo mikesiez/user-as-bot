@@ -429,7 +429,7 @@ def run_with_uc():
         """
         driver.execute_script(patch)
 
-        gc = os.getenv("devgc")
+        gc = os.getenv("gc")
         driver.get(f"https://discord.com/channels/@me/{gc}")
 
         # to debug patch:
