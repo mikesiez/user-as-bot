@@ -83,7 +83,6 @@ def getgame(name):
     except Exception as e:
         return f"something went wrong: {e}. Fetcher success?: {resp["success"]}.\n> Hint: If success then game not exist or mispell"
     
-
 def getrecent():
     referer = os.getenv("referer")
 
@@ -407,7 +406,7 @@ def run_with_uc():
         """
         driver.execute_script(script, USER_TOKEN)
 
-        gc = os.getenv("gc")
+        gc = os.getenv("devgc")
         driver.get(f"https://discord.com/channels/@me/{gc}")
         
         # Start watching live updates
