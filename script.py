@@ -26,6 +26,7 @@ os.environ["PULSE_SOURCE"] = "vmic"   # Chrome's mic = virtual mic
 TMUX_SESSION = "music"
 CALL_BUTTON_SELECTOR = 'div[role="button"][aria-label="Start Voice Call"]'
 LEAVE_BUTTON_SELECTOR = 'button[aria-label="Disconnect"]'
+CALL_JOIN_SELECTOR = 'button[aria-label="Join Call"]'
 
 ai_memory = [
     {
@@ -210,7 +211,7 @@ def send_message(driver, text):
 
 def click_selector(driver, selector):
     try:
-        button = WebDriverWait(driver, 10).until(
+        button = WebDriverWait(driver, 5).until(
             EC.element_to_be_clickable((By.CSS_SELECTOR, selector))
         )
         button.click()
@@ -332,6 +333,8 @@ def watch_messages(driver):
                         # tmux music player
                         elif (content.lower())[:5] == "/join":
                             if click_selector(driver, CALL_BUTTON_SELECTOR):
+                                send_message(driver, "joined")
+                            elif click_selector(driver, CALL_JOIN_SELECTOR):
                                 send_message(driver, "joined")
 
                         elif (content.lower())[:6] == "/leave":
