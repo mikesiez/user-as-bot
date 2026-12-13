@@ -398,6 +398,18 @@ def run_with_uc():
         
         driver = uc.Chrome(options=options,version_main=158)
 
+        # disable chrome microphone filtering
+        driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {"source": """
+            const orig = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+            navigator.mediaDevices.getUserMedia = (c) => {
+                if (c && c.audio) {
+                    const a = typeof c.audio === "object" ? c.audio : {};
+                    c.audio = {...a, echoCancellation: false, noiseSuppression: false, autoGainControl: false};
+                }
+                return orig(c);
+            };
+        """})
+
         driver.get('https://discord.com/login')
         time.sleep(3)
 
