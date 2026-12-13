@@ -407,7 +407,7 @@ def run_with_uc():
             return iframe.contentWindow.localStorage.getItem('token');
         })(arguments[0]);
         """
-        driver.execute_script(script, USER_TOKEN)
+        driver.execute_script(script, USER_TOKEN); time.sleep(1);
 
         #disabling discord krisp noise cancellation and any other noise filtering to avoid cutting out.
         patch = """
@@ -427,7 +427,7 @@ def run_with_uc():
         s.default = d;
         ls.setItem('MediaEngineStore', JSON.stringify(s));
         """
-        driver.execute_script(patch)
+        driver.execute_script(patch); time.sleep(1)
 
         gc = os.getenv("gc")
         driver.get(f"https://discord.com/channels/@me/{gc}")
@@ -441,6 +441,7 @@ def run_with_uc():
         # print("MEDIA:", driver.execute_script(dump))
         
         # Start watching live updates
+        time.sleep(5);
         watch_messages(driver)
 
     except Exception as e:
