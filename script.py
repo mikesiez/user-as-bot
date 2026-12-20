@@ -240,6 +240,24 @@ def play_music(query):
     tmux_keys("Enter")
     return f"playing: {query}"
 
+def get_avatar(driver, name):
+    name = name.strip().lower()
+    members = driver.find_elements(By.CSS_SELECTOR, 'div[role="listitem"][class*="member_"]')
+
+    for member in members:
+        try:
+            display = member.find_element(By.CSS_SELECTOR, 'span[class*="nameContainer_"] > span').text.strip()
+            label = member.find_element(By.CSS_SELECTOR, 'div[role="img"][aria-label]').get_attribute("aria-label")
+            username = label.split(",")[0].strip()
+
+            if name in (display.lower(), username.lower()):
+                src = member.find_element(By.CSS_SELECTOR, 'img[class*="avatar_"]').get_attribute("src")
+                return src.split("?")[0] + "?size=512"
+        except Exception:
+            continue
+
+    return f"couldn't find {name} in the member list"
+
 def watch_messages(driver):
     wait = WebDriverWait(driver, 15)
     container = wait.until(
@@ -326,6 +344,9 @@ def watch_messages(driver):
 
                         elif (content.lower())[:6] == "/image":
                             send_message(driver, f"{os.getenv("api")}{quote(content[7:])}")
+
+                        elif (content.lower())[:6] == "/pfp":
+                            send_message(driver, get_avatar(driver, content[7:]))
 
                         elif "!hello" in content:
                             send_message(driver, f"Hey {username}, what's up?")

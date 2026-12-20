@@ -6,3 +6,5 @@ test.py
 *.sh
 
 get_auth.py
+
+parse.html
